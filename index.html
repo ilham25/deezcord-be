@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebRTC Voice Chat Test Client</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+
+      .header {
+        background: #5b21b6;
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .header h1 {
+        margin-bottom: 5px;
+      }
+
+      .header p {
+        opacity: 0.9;
+        font-size: 14px;
+      }
+
+      .content {
+        padding: 30px;
+      }
+
+      .section {
+        margin-bottom: 25px;
+        padding-bottom: 25px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .section:last-child {
+        border-bottom: none;
+      }
+
+      .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 15px;
+      }
+
+      .input-group {
+        margin-bottom: 15px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 5px;
+        color: #6b7280;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: border-color 0.2s;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex: 1;
+        min-width: 120px;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: #667eea;
+        color: white;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: #5568d3;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-danger {
+        background: #ef4444;
+        color: white;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: #dc2626;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+      }
+
+      .btn-secondary {
+        background: #6b7280;
+        color: white;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: #4b5563;
+      }
+
+      .status {
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .status-disconnected {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+      }
+
+      .status-connected {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+      }
+
+      .status-connecting {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fde68a;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .dot-red {
+        background: #ef4444;
+      }
+      .dot-green {
+        background: #10b981;
+      }
+      .dot-yellow {
+        background: #f59e0b;
+      }
+
+      .peers-list {
+        background: #f9fafb;
+        border-radius: 6px;
+        padding: 15px;
+        max-height: 200px;
+        overflow-y: auto;
+      }
+
+      .peer-item {
+        background: white;
+        padding: 10px;
+        border-radius: 4px;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: 1px solid #e5e7eb;
+      }
+
+      .peer-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .peer-status {
+        font-size: 12px;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-weight: 600;
+      }
+
+      .peer-status.connected {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .peer-status.connecting {
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .logs {
+        background: #1f2937;
+        color: #e5e7eb;
+        padding: 15px;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        max-height: 300px;
+        overflow-y: auto;
+        line-height: 1.6;
+      }
+
+      .log-entry {
+        margin-bottom: 5px;
+      }
+
+      .log-time {
+        color: #9ca3af;
+      }
+
+      .log-event {
+        color: #60a5fa;
+        font-weight: 600;
+      }
+
+      .log-error {
+        color: #f87171;
+      }
+
+      .log-success {
+        color: #34d399;
+      }
+
+      .empty-state {
+        text-align: center;
+        color: #9ca3af;
+        padding: 20px;
+        font-style: italic;
+      }
+
+      .audio-controls {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .volume-control {
+        flex: 1;
+      }
+
+      .volume-control input[type='range'] {
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🎙️ WebRTC Voice Chat Test</h1>
+        <p>Test your NestJS WebRTC signaling server</p>
+      </div>
+
+      <div class="content">
+        <!-- Connection Section -->
+        <div class="section">
+          <div class="section-title">Connection Settings</div>
+
+          <div class="input-group">
+            <label for="serverUrl">Server URL</label>
+            <input
+              type="text"
+              id="serverUrl"
+              value="http://localhost:3000"
+              placeholder="http://localhost:3000"
+            />
+          </div>
+
+          <div class="input-group">
+            <label for="userId">Your User ID</label>
+            <input type="text" id="userId" placeholder="user-123" />
+          </div>
+
+          <div class="input-group">
+            <label for="roomId">Room ID</label>
+            <input
+              type="text"
+              id="roomId"
+              value="test-room"
+              placeholder="test-room"
+            />
+          </div>
+
+          <div id="connectionStatus" class="status status-disconnected">
+            <span class="status-dot dot-red"></span>
+            <span>Disconnected</span>
+          </div>
+
+          <div class="button-group">
+            <button id="connectBtn" class="btn-primary">
+              Connect to Server
+            </button>
+            <button id="disconnectBtn" class="btn-danger" disabled>
+              Disconnect
+            </button>
+          </div>
+        </div>
+
+        <!-- Room Section -->
+        <div class="section">
+          <div class="section-title">Voice Room</div>
+
+          <div class="button-group">
+            <button id="joinRoomBtn" class="btn-primary" disabled>
+              Join Room
+            </button>
+            <button id="leaveRoomBtn" class="btn-danger" disabled>
+              Leave Room
+            </button>
+          </div>
+        </div>
+
+        <!-- Audio Controls -->
+        <div class="section">
+          <div class="section-title">Audio Controls</div>
+
+          <div class="button-group">
+            <button id="muteBtn" class="btn-secondary" disabled>
+              Mute Mic
+            </button>
+            <button id="unmuteBtn" class="btn-secondary" disabled>
+              Unmute Mic
+            </button>
+          </div>
+
+          <div class="audio-controls" style="margin-top: 15px">
+            <label style="min-width: 100px">Output Volume:</label>
+            <div class="volume-control">
+              <input
+                type="range"
+                id="volumeSlider"
+                min="0"
+                max="100"
+                value="100"
+              />
+            </div>
+            <span id="volumeValue">100%</span>
+          </div>
+        </div>
+
+        <!-- Peers Section -->
+        <div class="section">
+          <div class="section-title">Connected Peers</div>
+          <div id="peersList" class="peers-list">
+            <div class="empty-state">No peers connected</div>
+          </div>
+        </div>
+
+        <!-- Logs Section -->
+        <div class="section">
+          <div class="section-title">Event Logs</div>
+          <button
+            id="clearLogsBtn"
+            class="btn-secondary"
+            style="margin-bottom: 10px; width: auto"
+          >
+            Clear Logs
+          </button>
+          <div id="logs" class="logs">
+            <div class="log-entry">
+              <span class="log-time">[Ready]</span>
+              <span>Waiting for connection...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Socket.io CDN -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+    <script>
+      // Configuration for STUN/TURN servers
+      const iceServers = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+        ],
+      };
+
+      // State management
+      let socket = null;
+      let localStream = null;
+      let peerConnections = {};
+      let isInRoom = false;
+      let isMuted = false;
+      let pendingCandidates = {}; // Queue candidates until remote description is set
+
+      // DOM elements
+      const serverUrlInput = document.getElementById('serverUrl');
+      const userIdInput = document.getElementById('userId');
+      const roomIdInput = document.getElementById('roomId');
+      const connectionStatus = document.getElementById('connectionStatus');
+      const connectBtn = document.getElementById('connectBtn');
+      const disconnectBtn = document.getElementById('disconnectBtn');
+      const joinRoomBtn = document.getElementById('joinRoomBtn');
+      const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const unmuteBtn = document.getElementById('unmuteBtn');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const volumeValue = document.getElementById('volumeValue');
+      const peersList = document.getElementById('peersList');
+      const logs = document.getElementById('logs');
+      const clearLogsBtn = document.getElementById('clearLogsBtn');
+
+      // Generate random user ID if not set
+      if (!userIdInput.value) {
+        userIdInput.value = 'user-' + Math.random().toString(36).substr(2, 9);
+      }
+
+      // Logging function
+      function log(message, type = 'info') {
+        const time = new Date().toLocaleTimeString();
+        const logEntry = document.createElement('div');
+        logEntry.className = 'log-entry';
+
+        let logClass = '';
+        if (type === 'error') logClass = 'log-error';
+        if (type === 'success') logClass = 'log-success';
+        if (type === 'event') logClass = 'log-event';
+
+        logEntry.innerHTML = `
+                <span class="log-time">[${time}]</span> 
+                <span class="${logClass}">${message}</span>
+            `;
+
+        logs.appendChild(logEntry);
+        logs.scrollTop = logs.scrollHeight;
+      }
+
+      // Update connection status
+      function updateConnectionStatus(status, message) {
+        connectionStatus.className = 'status status-' + status;
+        const dotClass =
+          status === 'connected'
+            ? 'dot-green'
+            : status === 'connecting'
+            ? 'dot-yellow'
+            : 'dot-red';
+        connectionStatus.innerHTML = `
+                <span class="status-dot ${dotClass}"></span>
+                <span>${message}</span>
+            `;
+      }
+
+      // Update peers list
+      function updatePeersList() {
+        const peerIds = Object.keys(peerConnections);
+
+        if (peerIds.length === 0) {
+          peersList.innerHTML =
+            '<div class="empty-state">No peers connected</div>';
+          return;
+        }
+
+        peersList.innerHTML = peerIds
+          .map((peerId) => {
+            const peer = peerConnections[peerId];
+            const status =
+              peer.pc.connectionState === 'connected'
+                ? 'connected'
+                : 'connecting';
+
+            return `
+                    <div class="peer-item">
+                        <span><strong>${peerId}</strong></span>
+                        <span class="peer-status ${status}">${status}</span>
+                    </div>
+                `;
+          })
+          .join('');
+      }
+
+      // Connect to server
+      connectBtn.addEventListener('click', async () => {
+        const serverUrl = serverUrlInput.value;
+
+        try {
+          updateConnectionStatus('connecting', 'Connecting...');
+          log('Connecting to server: ' + serverUrl, 'event');
+
+          socket = io(serverUrl);
+
+          socket.on('connect', () => {
+            updateConnectionStatus('connected', 'Connected');
+            log('Connected to server', 'success');
+
+            connectBtn.disabled = true;
+            disconnectBtn.disabled = false;
+            joinRoomBtn.disabled = false;
+            serverUrlInput.disabled = true;
+          });
+
+          socket.on('disconnect', () => {
+            updateConnectionStatus('disconnected', 'Disconnected');
+            log('Disconnected from server', 'error');
+
+            connectBtn.disabled = false;
+            disconnectBtn.disabled = true;
+            joinRoomBtn.disabled = true;
+            leaveRoomBtn.disabled = true;
+            serverUrlInput.disabled = false;
+          });
+
+          socket.on('connect_error', (error) => {
+            updateConnectionStatus('disconnected', 'Connection Error');
+            log('Connection error: ' + error.message, 'error');
+          });
+
+          // WebRTC signaling events
+          setupSignalingListeners();
+        } catch (error) {
+          log('Error connecting: ' + error.message, 'error');
+          updateConnectionStatus('disconnected', 'Connection Failed');
+        }
+      });
+
+      // Disconnect from server
+      disconnectBtn.addEventListener('click', () => {
+        if (socket) {
+          socket.disconnect();
+          socket = null;
+        }
+
+        // Clean up
+        if (localStream) {
+          localStream.getTracks().forEach((track) => track.stop());
+          localStream = null;
+        }
+
+        Object.values(peerConnections).forEach((peer) => {
+          peer.pc.close();
+        });
+        peerConnections = {};
+        pendingCandidates = {}; // Clear pending candidates
+
+        updatePeersList();
+      });
+
+      // Join room
+      joinRoomBtn.addEventListener('click', async () => {
+        try {
+          log('Requesting microphone access...', 'event');
+
+          // Get local audio stream
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+
+          log('Microphone access granted', 'success');
+
+          const userId = userIdInput.value;
+          const roomId = roomIdInput.value;
+
+          log(`Joining room: ${roomId} as ${userId}`, 'event');
+
+          // Emit join-room event to server
+          socket.emit('join-room', { roomId, userId });
+
+          isInRoom = true;
+          joinRoomBtn.disabled = true;
+          leaveRoomBtn.disabled = false;
+          muteBtn.disabled = false;
+          roomIdInput.disabled = true;
+          userIdInput.disabled = true;
+        } catch (error) {
+          log('Error accessing microphone: ' + error.message, 'error');
+          alert('Could not access microphone. Please grant permission.');
+        }
+      });
+
+      // Leave room
+      leaveRoomBtn.addEventListener('click', () => {
+        const userId = userIdInput.value;
+        const roomId = roomIdInput.value;
+
+        log(`Leaving room: ${roomId}`, 'event');
+
+        socket.emit('leave-room', { roomId, userId });
+
+        // Stop local stream
+        if (localStream) {
+          localStream.getTracks().forEach((track) => track.stop());
+          localStream = null;
+        }
+
+        // Close all peer connections
+        Object.values(peerConnections).forEach((peer) => {
+          peer.pc.close();
+        });
+        peerConnections = {};
+        pendingCandidates = {}; // Clear pending candidates
+
+        isInRoom = false;
+        joinRoomBtn.disabled = false;
+        leaveRoomBtn.disabled = true;
+        muteBtn.disabled = true;
+        unmuteBtn.disabled = true;
+        roomIdInput.disabled = false;
+        userIdInput.disabled = false;
+
+        updatePeersList();
+      });
+
+      // Mute/Unmute
+      muteBtn.addEventListener('click', () => {
+        if (localStream) {
+          localStream.getAudioTracks().forEach((track) => {
+            track.enabled = false;
+          });
+          isMuted = true;
+          muteBtn.disabled = true;
+          unmuteBtn.disabled = false;
+          log('Microphone muted', 'event');
+        }
+      });
+
+      unmuteBtn.addEventListener('click', () => {
+        if (localStream) {
+          localStream.getAudioTracks().forEach((track) => {
+            track.enabled = true;
+          });
+          isMuted = false;
+          muteBtn.disabled = false;
+          unmuteBtn.disabled = true;
+          log('Microphone unmuted', 'event');
+        }
+      });
+
+      // Volume control
+      volumeSlider.addEventListener('input', (e) => {
+        const volume = e.target.value / 100;
+        volumeValue.textContent = e.target.value + '%';
+
+        // Apply volume to all remote audio elements
+        Object.values(peerConnections).forEach((peer) => {
+          if (peer.audioElement) {
+            peer.audioElement.volume = volume;
+          }
+        });
+      });
+
+      // Clear logs
+      clearLogsBtn.addEventListener('click', () => {
+        logs.innerHTML = '';
+        log('Logs cleared', 'info');
+      });
+
+      // Setup WebRTC signaling listeners
+      function setupSignalingListeners() {
+        // When a new user joins the room
+        socket.on('user-joined', async ({ userId, peerId }) => {
+          const myUserId = userIdInput.value;
+
+          // Don't connect to ourselves!
+          if (peerId === myUserId) {
+            log(`Ignoring self join event`, 'info');
+            return;
+          }
+
+          log(`User joined: ${peerId}`, 'event');
+
+          // Create peer connection and send offer
+          await createPeerConnection(peerId, true);
+        });
+
+        // When a user leaves the room
+        socket.on('user-left', ({ peerId }) => {
+          log(`User left: ${peerId}`, 'event');
+
+          if (peerConnections[peerId]) {
+            peerConnections[peerId].pc.close();
+            if (peerConnections[peerId].audioElement) {
+              peerConnections[peerId].audioElement.remove();
+            }
+            delete peerConnections[peerId];
+            updatePeersList();
+          }
+        });
+
+        // Receive WebRTC offer
+        socket.on('webrtc-offer', async ({ offer, fromUserId }) => {
+          const myUserId = userIdInput.value;
+
+          // Don't process offers from ourselves
+          if (fromUserId === myUserId) {
+            log(`Ignoring offer from self`, 'info');
+            return;
+          }
+
+          log(`Received offer from: ${fromUserId}`, 'event');
+
+          const pc = await createPeerConnection(fromUserId, false);
+
+          await pc.setRemoteDescription(new RTCSessionDescription(offer));
+
+          // Process any queued ICE candidates
+          if (pendingCandidates[fromUserId]) {
+            log(
+              `Processing ${pendingCandidates[fromUserId].length} queued candidates for: ${fromUserId}`,
+              'info',
+            );
+            for (const candidate of pendingCandidates[fromUserId]) {
+              try {
+                await pc.addIceCandidate(new RTCIceCandidate(candidate));
+              } catch (error) {
+                log(
+                  `Error adding queued ICE candidate: ${error.message}`,
+                  'error',
+                );
+              }
+            }
+            delete pendingCandidates[fromUserId];
+          }
+
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+
+          // Send answer back
+          socket.emit('webrtc-answer', {
+            answer: pc.localDescription,
+            toUserId: fromUserId,
+            fromUserId: userIdInput.value,
+          });
+
+          log(`Sent answer to: ${fromUserId}`, 'success');
+        });
+
+        // Receive WebRTC answer
+        socket.on('webrtc-answer', async ({ answer, fromUserId }) => {
+          const myUserId = userIdInput.value;
+
+          // Don't process answers from ourselves
+          if (fromUserId === myUserId) {
+            log(`Ignoring answer from self`, 'info');
+            return;
+          }
+
+          log(`Received answer from: ${fromUserId}`, 'event');
+
+          const peer = peerConnections[fromUserId];
+          if (peer) {
+            await peer.pc.setRemoteDescription(
+              new RTCSessionDescription(answer),
+            );
+            log(`Set remote description for: ${fromUserId}`, 'success');
+
+            // Process any queued ICE candidates
+            if (pendingCandidates[fromUserId]) {
+              log(
+                `Processing ${pendingCandidates[fromUserId].length} queued candidates for: ${fromUserId}`,
+                'info',
+              );
+              for (const candidate of pendingCandidates[fromUserId]) {
+                try {
+                  await peer.pc.addIceCandidate(new RTCIceCandidate(candidate));
+                } catch (error) {
+                  log(
+                    `Error adding queued ICE candidate: ${error.message}`,
+                    'error',
+                  );
+                }
+              }
+              delete pendingCandidates[fromUserId];
+            }
+          }
+        });
+
+        // Receive ICE candidate
+        socket.on('ice-candidate', async ({ candidate, fromUserId }) => {
+          const myUserId = userIdInput.value;
+
+          // Don't process ICE candidates from ourselves
+          if (fromUserId === myUserId) {
+            log(`Ignoring ICE candidate from self`, 'info');
+            return;
+          }
+
+          log(`Received ICE candidate from: ${fromUserId}`, 'event');
+
+          const peer = peerConnections[fromUserId];
+          if (peer && candidate) {
+            try {
+              // Check if remote description is set
+              if (peer.pc.remoteDescription) {
+                await peer.pc.addIceCandidate(new RTCIceCandidate(candidate));
+                log(`Added ICE candidate from: ${fromUserId}`, 'success');
+              } else {
+                // Queue the candidate until remote description is set
+                if (!pendingCandidates[fromUserId]) {
+                  pendingCandidates[fromUserId] = [];
+                }
+                pendingCandidates[fromUserId].push(candidate);
+                log(
+                  `Queued ICE candidate from: ${fromUserId} (waiting for remote description)`,
+                  'info',
+                );
+              }
+            } catch (error) {
+              log(`Error adding ICE candidate: ${error.message}`, 'error');
+            }
+          }
+        });
+      }
+
+      // Create peer connection
+      async function createPeerConnection(peerId, isInitiator) {
+        log(`Creating peer connection with: ${peerId}`, 'event');
+
+        const pc = new RTCPeerConnection(iceServers);
+
+        // Add local stream to peer connection
+        if (localStream) {
+          localStream.getTracks().forEach((track) => {
+            pc.addTrack(track, localStream);
+          });
+        }
+
+        // Handle ICE candidates
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            socket.emit('ice-candidate', {
+              candidate: event.candidate,
+              toUserId: peerId,
+              fromUserId: userIdInput.value,
+            });
+          }
+        };
+
+        // Handle incoming remote stream
+        pc.ontrack = (event) => {
+          log(`Receiving audio stream from: ${peerId}`, 'success');
+
+          const audioElement = new Audio();
+          audioElement.srcObject = event.streams[0];
+          audioElement.volume = volumeSlider.value / 100;
+          audioElement.play();
+
+          peerConnections[peerId].audioElement = audioElement;
+        };
+
+        // Handle connection state changes
+        pc.onconnectionstatechange = () => {
+          log(`Connection state with ${peerId}: ${pc.connectionState}`, 'info');
+          updatePeersList();
+
+          if (
+            pc.connectionState === 'failed' ||
+            pc.connectionState === 'disconnected'
+          ) {
+            log(`Connection ${pc.connectionState} with ${peerId}`, 'error');
+          }
+        };
+
+        // Store peer connection
+        peerConnections[peerId] = { pc, audioElement: null };
+        updatePeersList();
+
+        // If we're the initiator, create and send offer
+        if (isInitiator) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+
+          socket.emit('webrtc-offer', {
+            offer: pc.localDescription,
+            toUserId: peerId,
+            fromUserId: userIdInput.value,
+          });
+
+          log(`Sent offer to: ${peerId}`, 'success');
+        }
+
+        return pc;
+      }
+    </script>
+  </body>
+</html>

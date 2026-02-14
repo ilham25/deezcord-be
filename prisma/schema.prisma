@@ -5,25 +5,11 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "sqlite"
-}
-
-model User {
-  id        Int       @id @default(autoincrement())
-  username  String    @unique
-  fullName  String
-  password  String
-  photo     String
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  messages  Message[]
-
-  @@index([username])
 }
 
 enum ChannelType {
@@ -32,24 +18,12 @@ enum ChannelType {
 }
 
 model Channel {
-  id        Int         @id @default(autoincrement())
+  id        String      @id @default(uuid())
   name      String
   photo     String?
   type      ChannelType @default(VOICE)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
-  messages Message[]
-}
-
-model Message {
-  id        Int      @id @default(autoincrement())
-  senderId  Int
-  channelId Int
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  sender  User    @relation(fields: [senderId], references: [id])
-  channel Channel @relation(fields: [channelId], references: [id])
+  @@index([id])
 }
